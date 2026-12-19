@@ -1,0 +1,42 @@
+{
+  "name": "bot-builder",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "build:protected": "npm run build && node scripts/obfuscate.mjs",
+    "tauri": "tauri",
+    "desktop:build": "tauri build",
+    "desktop:dev": "tauri dev",
+    "android:init": "tauri android init",
+    "android:build": "tauri android build --apk",
+    "android:dev": "tauri android dev",
+    "desktop:portable": "tauri build --no-bundle"
+  },
+  "dependencies": {
+    "@fontsource-variable/jost": "^5.3.1",
+    "@tauri-apps/api": "^2.13.0",
+    "lucide-react": "^1.93.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@tauri-apps/cli": "^2.13.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "javascript-obfuscator": "^5.12.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  }
+}

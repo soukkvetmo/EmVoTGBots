@@ -1,0 +1,73 @@
+name: Build Windows exe + Android APK
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]   # тег вида v1.0.0 -> сборка и публикация релиза
+
+env:
+  # Необязательно: переопределяет src-tauri/license_public_key.txt (публичный ключ — не секрет).
+  LICENSE_PUBLIC_KEY_HEX: ${{ vars.LICENSE_PUBLIC_KEY_HEX }}
+
+jobs:
+  windows-exe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with: { workspaces: src-tauri }
+      - run: npm ci
+      # Установщик (NSIS) + отдельный portable .exe
+      - run: npx tauri build
+      - run: |
+          mkdir out
+          copy src-tauri\target\release\bundle\nsis\*-setup.exe out\EmVoTGBots-Setup.exe
+          copy src-tauri\target\release\bot-builder.exe out\EmVoTGBots-Portable.exe
+        shell: cmd
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bot-builder-windows
+          path: out/*
+
+  android-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
+      - uses: swatinem/rust-cache@v2
+        with: { workspaces: src-tauri }
+      - run: npm ci
+      - name: Init Android project
+        run: |
+          export NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+          test -d src-tauri/gen/android || npx tauri android init
+      - name: Build APK (debug-signed)
+        run: |
+          export NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+          npx tauri android build --apk --debug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bot-builder-android-debug
+          path: src-tauri/gen/android/app/build/outputs/apk/universal/debug/*.apk
+
+  release:
+    # Публикует файлы на странице Releases — оттуда пользователи скачивают их кликом.
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows-exe, android-apk]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: dist-files }
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist-files/**/*
