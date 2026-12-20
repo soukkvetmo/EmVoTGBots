@@ -10,7 +10,7 @@
 
 ### Windows
 
-1. Откройте [страницу релизов](https://github.com/soukkvetmo/EmVoTGBots/releases/) и выберите последний релиз.
+1. Откройте [страницу релизов](https://github.com/soukkvetmo/EmVoTGBots/releases) и выберите последний релиз.
 2. В разделе **Assets** скачайте архив `EmVoTGBots-Windows.zip`.
 3. Распакуйте архив.
 4. Запустите `EmVoTGBots-Setup.exe` для установки. Или `EmVoTGBots-Portable.exe`, если не хотите ничего устанавливать.
