@@ -1,6 +1,5 @@
 import { Download, FileCode2, KeyRound, Upload } from "lucide-react";
 import { useRef } from "react";
-import { Logo } from "./Logo";
 import type { BotScenario } from "../schema";
 import { TemplatesMenu } from "./TemplatesMenu";
 import { TextButton } from "./ui";
@@ -25,7 +24,7 @@ export function Toolbar({ name, saved, issueCount, onRename, onExport, onImport,
   return (
     <header className="space-y-2 border-b border-white/15 bg-ink p-3">
       <div className="flex items-center gap-2">
-        <Logo label="MV" className="h-6 w-auto shrink-0" />
+        <img src="/logo.png" alt="EmVo TG Bots" className="size-6 shrink-0 rounded-[3px]" />
         <input
           aria-label="Название проекта"
           className="caps min-w-0 flex-1 rounded-[3px] bg-transparent px-1 text-lg text-paper hover:bg-white/5 focus:bg-white/10 focus:outline-none"

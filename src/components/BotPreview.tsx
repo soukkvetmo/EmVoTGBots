@@ -3,7 +3,6 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { BotScenario } from "../schema";
 import { initialState, isVisible, pressButton, scope, sendStart, sendText, step } from "../lib/engine";
 import { collectVariables } from "../lib/variables";
-import { Logo } from "./Logo";
 import { DebugPanel } from "./preview/DebugPanel";
 import { MessageBubble } from "./preview/MessageBubble";
 import { TextButton } from "./ui";
@@ -50,9 +49,7 @@ export function BotPreview({ scenario }: { scenario: BotScenario }) {
   return (
     <section aria-label="Предпросмотр бота" className="flex h-full w-full max-w-xl flex-col overflow-hidden border-white/15 bg-panel/90 lg:rounded-xl lg:border">
       <header className="flex items-center gap-3 border-b border-white/15 px-3 py-2">
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-paper text-ink">
-          <Logo className="w-6" />
-        </span>
+        <img src="/logo.png" alt="" className="size-9 shrink-0 rounded-full" />
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold">{scenario.name || "Без названия"}</p>
           <p className="text-xs text-neutral-500" role="status">{typing ? "печатает…" : "бот"}</p>
@@ -67,7 +64,7 @@ export function BotPreview({ scenario }: { scenario: BotScenario }) {
       <div ref={chat} aria-live="polite" className="min-h-0 flex-1 space-y-2 overflow-y-auto p-3">
         {!started && (
           <div className="flex h-full flex-col items-center justify-center gap-4 text-center">
-            <Logo label="MV" className="w-40" />
+            <img src="/logo.png" alt="EmVo TG Bots" className="size-40 rounded-3xl" />
             <p className="text-sm text-neutral-400">Нажмите Start, чтобы пройти сценарий</p>
           </div>
         )}
