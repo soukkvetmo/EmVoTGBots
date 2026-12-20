@@ -1,4 +1,4 @@
-name: Build Windows exe + Android APK
+name: Build Windows (Setup + Portable) + Android APK
 on:
   workflow_dispatch:
   push:
@@ -9,7 +9,7 @@ env:
   LICENSE_PUBLIC_KEY_HEX: ${{ vars.LICENSE_PUBLIC_KEY_HEX }}
 
 jobs:
-  windows-exe:
+  windows:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -19,17 +19,29 @@ jobs:
       - uses: swatinem/rust-cache@v2
         with: { workspaces: src-tauri }
       - run: npm ci
-      # Установщик (NSIS) + отдельный portable .exe
+      # Установщик (NSIS, сам доставит Python + aiogram) + отдельный portable .exe
       - run: npx tauri build
-      - run: |
-          mkdir out
-          copy src-tauri\target\release\bundle\nsis\*-setup.exe out\EmVoTGBots-Setup.exe
-          copy src-tauri\target\release\bot-builder.exe out\EmVoTGBots-Portable.exe
-        shell: cmd
+      - name: Собрать файлы и проверить размеры
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force out | Out-Null
+          Write-Host "Содержимое bundle\nsis:"
+          Get-ChildItem src-tauri\target\release\bundle\nsis | Format-Table Name, Length
+          $setup = Get-ChildItem src-tauri\target\release\bundle\nsis -Filter *-setup.exe | Select-Object -First 1
+          if (-not $setup) { throw "Установщик *-setup.exe не найден" }
+          Copy-Item $setup.FullName out\EmVoTGBots-Setup.exe
+          Copy-Item src-tauri\target\release\bot-builder.exe out\EmVoTGBots-Portable.exe
+          Copy-Item scripts\install-deps.bat out\EmVoTGBots-Install-Dependencies.bat
+          Get-ChildItem out | Format-Table Name, Length
+          foreach ($f in "EmVoTGBots-Setup.exe", "EmVoTGBots-Portable.exe") {
+            $size = (Get-Item "out\$f").Length
+            if ($size -lt 1MB) { throw "$f весит всего $size байт — сборка битая" }
+          }
       - uses: actions/upload-artifact@v4
         with:
-          name: bot-builder-windows
+          name: EmVoTGBots-Windows
           path: out/*
+          if-no-files-found: error
 
   android-apk:
     runs-on: ubuntu-latest
@@ -49,19 +61,44 @@ jobs:
         run: |
           export NDK_HOME="$ANDROID_NDK_LATEST_HOME"
           test -d src-tauri/gen/android || npx tauri android init
+      - name: Применить название и иконку (логотип EmVo)
+        run: |
+          RES=src-tauri/gen/android/app/src/main/res
+          # Наши иконки поверх стандартных заглушек Tauri (mipmap-*, adaptive-icon, цвет фона)
+          cp -rf src-tauri/icons/android/. "$RES/"
+          # Название приложения под иконкой
+          mkdir -p "$RES/values"
+          cat > "$RES/values/strings.xml" <<'XML'
+          <resources>
+              <string name="app_name">EmVo TG Bots</string>
+              <string name="main_activity_title">EmVo TG Bots</string>
+          </resources>
+          XML
+          # Убираем возможные векторные заглушки, чтобы они не перекрыли наши иконки
+          rm -f "$RES/drawable-v24/ic_launcher_foreground.xml" "$RES/drawable/ic_launcher_background.xml"
+          grep -rn "app_name" "$RES/values/strings.xml"
+          ls "$RES"
       - name: Build APK (debug-signed)
         run: |
           export NDK_HOME="$ANDROID_NDK_LATEST_HOME"
           npx tauri android build --apk --debug
+      - name: Переименовать APK
+        run: |
+          mkdir out
+          APK=$(find src-tauri/gen/android/app/build/outputs/apk -name '*.apk' | grep -i universal | head -n 1)
+          test -n "$APK" || { echo "APK не найден"; find src-tauri/gen/android -name '*.apk'; exit 1; }
+          cp "$APK" out/EmVoTGBots.apk
+          ls -l out
       - uses: actions/upload-artifact@v4
         with:
-          name: bot-builder-android-debug
-          path: src-tauri/gen/android/app/build/outputs/apk/universal/debug/*.apk
+          name: EmVoTGBots-Android
+          path: out/EmVoTGBots.apk
+          if-no-files-found: error
 
   release:
     # Публикует файлы на странице Releases — оттуда пользователи скачивают их кликом.
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [windows-exe, android-apk]
+    needs: [windows, android-apk]
     runs-on: ubuntu-latest
     permissions:
       contents: write
